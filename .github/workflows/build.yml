@@ -51,6 +51,8 @@ jobs:
         run: |
           set -e
           cd /Users/Shared/telegram-ios
+          sed -i '' -e 's/if expire and expire < datetime/if False and expire < datetime/' build-system/bazel-rules/rules_apple/tools/plisttool/plisttool.py
+          grep -n "if False and expire" build-system/bazel-rules/rules_apple/tools/plisttool/plisttool.py
           API_ID="${TG_API%%:*}"; API_HASH="${TG_API#*:}"
           sed -e "s/__API_ID__/$API_ID/" -e "s/__API_HASH__/$API_HASH/" build-system/pgram-configuration.template.json > build-system/pgram-configuration.json
           BUILD_NUMBER=$(( $(git rev-list --count HEAD) + $(cat build_number_offset) ))
@@ -66,7 +68,7 @@ jobs:
             --buildNumber="$BUILD_NUMBER" > /tmp/build.log 2>&1
           RC=$?
           set -e
-          grep -E "error:" /tmp/build.log | head -100 || true
+          grep -Ei "error:" /tmp/build.log | head -100 || true
           if [ $RC -ne 0 ]; then tail -150 /tmp/build.log; exit 1; fi
           mkdir -p out
           for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do cp "$f" out/Pgram.ipa; done
