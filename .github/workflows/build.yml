@@ -13,8 +13,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: 'recursive'
           fetch-depth: '0'
+
+      - name: Submodules
+        run: |
+          sed -i '' 's#url=\.\./#url=https://github.com/TelegramMessenger/#; s#url = \.\./#url = https://github.com/TelegramMessenger/#' .gitmodules
+          grep url .gitmodules
+          git submodule sync --recursive
+          git submodule update --init --recursive --jobs 8
 
       - name: Select Xcode
         run: |
