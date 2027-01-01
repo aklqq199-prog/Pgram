@@ -48,13 +48,14 @@ jobs:
       - name: Build
         env:
           TG_API: ${{ secrets.TG_API }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
         run: |
           set -e
           cd /Users/Shared/telegram-ios
           sed -i '' -e 's/if expire and expire < datetime/if False and expire < datetime/' build-system/bazel-rules/rules_apple/tools/plisttool/plisttool.py
           grep -n "if False and expire" build-system/bazel-rules/rules_apple/tools/plisttool/plisttool.py
           if [ "$(uname -m)" = "x86_64" ]; then sed -i '' -e 's/wasi-sdk-33.0-arm64-macos/wasi-sdk-33.0-x86_64-macos/g' -e 's/85c997a2665ead91673b5bb88b7d0df3fc8900df3bfa244f720d478187bbdc78/18f3f201ba9734e6a4455b0b6410690395a55e9ffa9f6f5066f66083a94b93b3/' MODULE.bazel; grep -n x86_64-macos MODULE.bazel; fi
-          API_HASH=$(printf "%s" "$TG_API" | grep -oE "[0-9a-fA-F]{32}" | head -1); REST=$(printf "%s" "$TG_API" | sed -E "s/[0-9a-fA-F]{32}//"); API_ID=$(printf "%s" "$REST" | tr -c "0-9" "\n" | grep -xE "[0-9]{4,12}" | head -1); echo "id_len=${#API_ID} hash_len=${#API_HASH}"; if [ -z "$API_ID" ] || [ -z "$API_HASH" ]; then echo "bad TG_API"; exit 1; fi
+          API_HASH=$(printf "%s" "$TG_API" | grep -oE "[0-9a-fA-F]{32}" | head -1); REST=$(printf "%s" "$TG_API" | sed -E "s/[0-9a-fA-F]{32}//"); API_ID=$(printf "%s" "$REST" | tr -c "0-9" "\n" | grep -xE "[0-9]{4,12}" | head -1); if [ -n "$TG_API_ID" ]; then API_ID=$(printf "%s" "$TG_API_ID" | tr -cd "0-9"); fi; echo "id_len=${#API_ID} hash_len=${#API_HASH}"; if [ -z "$API_ID" ] || [ -z "$API_HASH" ]; then echo "bad TG_API"; exit 1; fi
           sed -e "s/__API_ID__/$API_ID/" -e "s/__API_HASH__/$API_HASH/" build-system/pgram-configuration.template.json > build-system/pgram-configuration.json
           BUILD_NUMBER=$(( $(git rev-list --count HEAD) + $(cat build_number_offset) ))
           echo "BUILD_NUMBER=$BUILD_NUMBER" >> $GITHUB_ENV
