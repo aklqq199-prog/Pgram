@@ -3,6 +3,7 @@
 	"api_id": "__API_ID__",
 	"api_hash": "__API_HASH__",
 	"team_id": "C67CF9S4VU",
+	"app_center_id": "0",
 	"is_internal_build": "false",
 	"is_appstore_build": "false",
 	"appstore_id": "0",
