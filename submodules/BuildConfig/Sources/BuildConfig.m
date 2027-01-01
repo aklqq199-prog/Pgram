@@ -1,3 +1,5 @@
+#define PGS_(x) #x
+#define PGS(x) PGS_(x)
 #import <BuildConfig/BuildConfig.h>
 
 #include <errno.h>
@@ -133,8 +135,8 @@ API_AVAILABLE(ios(10))
     self = [super init];
     if (self != nil) {
         _apiId = APP_CONFIG_API_ID;
-        _apiHash = @(APP_CONFIG_API_HASH);
-        _appCenterId = @(APP_CONFIG_APP_CENTER_ID);
+        _apiHash = @(PGS(APP_CONFIG_API_HASH));
+        _appCenterId = @(PGS(APP_CONFIG_APP_CENTER_ID));
         
         _dataDict = [[NSMutableDictionary alloc] init];
         
@@ -192,7 +194,7 @@ API_AVAILABLE(ios(10))
 }
 
 - (NSString *)appSpecificUrlScheme {
-    return @(APP_SPECIFIC_URL_SCHEME);
+    return @(PGS(APP_SPECIFIC_URL_SCHEME));
 }
 
 - (bool)isICloudEnabled {
