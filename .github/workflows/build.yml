@@ -1,109 +1,81 @@
-name: CI
+name: Pgram IPA
 
 on:
-  push:
-    branches: [ master ]
-
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    runs-on: macos-13
-
+    runs-on: xcode-27
+    timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           submodules: 'recursive'
           fetch-depth: '0'
 
-      - name: Set active Xcode path
+      - name: Select Xcode
         run: |
-          XCODE_VERSION=$(cat versions.json | python3 -c 'import json,sys;obj=json.load(sys.stdin);print(obj["xcode"]);')
-          sudo xcode-select -s /Applications/Xcode_$XCODE_VERSION.app/Contents/Developer
+          WANT=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
+          ls -d /Applications/Xcode*.app
+          if [ -d "/Applications/Xcode_$WANT.app" ]; then X="/Applications/Xcode_$WANT.app"; else X=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1); fi
+          echo "Using $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          ACTUAL=$(basename "$X" .app | sed 's/Xcode_//')
+          python3 - "$ACTUAL" <<'PY'
+          import json,sys
+          v=json.load(open("versions.json")); v["xcode"]=sys.argv[1]; v["deploy_xcode"]=sys.argv[1]
+          json.dump(v,open("versions.json","w"),indent=4)
+          PY
+          df -h /
 
-      - name: Create canonical source directory
+      - name: Canonical source dir
         run: |
-          set -x
           sudo mkdir -p /Users/Shared
           cp -R $GITHUB_WORKSPACE /Users/Shared/
           mv /Users/Shared/$(basename $GITHUB_WORKSPACE) /Users/Shared/telegram-ios
 
-      - name: Build the App
+      - name: Build
+        env:
+          TG_API: ${{ secrets.TG_API }}
         run: |
-          set -x
-
-          # source code paths are included in the final binary, so we need to make them stable across builds
-          SOURCE_DIR=/Users/Shared/telegram-ios
-
-          # use canonical bazel root
-          BAZEL_USER_ROOT="/private/var/tmp/_bazel_containerhost"
-
-          cd $SOURCE_DIR
-
-          BUILD_NUMBER_OFFSET="$(cat build_number_offset)"
-
-          export APP_VERSION=$(cat versions.json | python3 -c 'import json,sys;obj=json.load(sys.stdin);print(obj["app"]);')
-          export COMMIT_COUNT=$(git rev-list --count HEAD)
-          export COMMIT_COUNT="$(($COMMIT_COUNT+$BUILD_NUMBER_OFFSET))"
-          export BUILD_NUMBER="$COMMIT_COUNT"
-          echo "BUILD_NUMBER=$(echo $BUILD_NUMBER)" >> $GITHUB_ENV
-          echo "APP_VERSION=$(echo $APP_VERSION)" >> $GITHUB_ENV
-
+          set -e
+          cd /Users/Shared/telegram-ios
+          API_ID="${TG_API%%:*}"; API_HASH="${TG_API#*:}"
+          sed -e "s/__API_ID__/$API_ID/" -e "s/__API_HASH__/$API_HASH/" build-system/pgram-configuration.template.json > build-system/pgram-configuration.json
+          BUILD_NUMBER=$(( $(git rev-list --count HEAD) + $(cat build_number_offset) ))
+          echo "BUILD_NUMBER=$BUILD_NUMBER" >> $GITHUB_ENV
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          set +e
           python3 -u build-system/Make/Make.py \
-            --bazelUserRoot="$BAZEL_USER_ROOT" \
+            --bazelUserRoot="/private/var/tmp/_bazel_containerhost" \
             build \
-            --configurationPath="build-system/appstore-configuration.json" \
+            --configurationPath="build-system/pgram-configuration.json" \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=release_arm64 \
-            --buildNumber="$BUILD_NUMBER"
+            --buildNumber="$BUILD_NUMBER" > /tmp/build.log 2>&1
+          RC=$?
+          set -e
+          grep -E "error:" /tmp/build.log | head -100 || true
+          if [ $RC -ne 0 ]; then tail -150 /tmp/build.log; exit 1; fi
+          mkdir -p out
+          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do cp "$f" out/Pgram.ipa; done
+          ls -la out
 
-          # collect ipa
-          OUTPUT_PATH="build/artifacts"
-          rm -rf "$OUTPUT_PATH"
-          mkdir -p "$OUTPUT_PATH"
-          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
-            cp "$f" $OUTPUT_PATH/
-          done
-
-          # collect dsym
-          mkdir -p build/DSYMs
-          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/*.dSYM; do
-            cp -R "$f" build/DSYMs/
-          done
-          zip -r "./$OUTPUT_PATH/Telegram.DSYMs.zip" build/DSYMs 1>/dev/null
-
-      - name: Create Release
-        id: create_release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: build-${{ env.BUILD_NUMBER }}
-          release_name: Telegram ${{ env.APP_VERSION }} (${{ env.BUILD_NUMBER }})
-          body: |
-            An unsigned build of Telegram for iOS ${{ env.APP_VERSION }} (${{ env.BUILD_NUMBER }})
-          draft: false
-          prerelease: false
+          name: build-log
+          path: /tmp/build.log
+          if-no-files-found: ignore
 
-      - name: Upload Release IPA
-        id: upload-release-ipa 
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Release
+        uses: softprops/action-gh-release@v2
         with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
-          asset_name: Telegram.ipa
-          asset_content_type: application/zip
-
-      - name: Upload Release DSYM
-        id: upload-release-dsym 
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: /Users/Shared/telegram-ios/build/artifacts/Telegram.DSYMs.zip
-          asset_name: Telegram.DSYMs.zip
-          asset_content_type: application/zip
+          tag_name: pgram-${{ env.BUILD_NUMBER }}
+          name: Pgram (${{ env.BUILD_NUMBER }})
+          body: Unsigned Pgram IPA. Sideload with SideStore / AltStore / TrollStore.
+          files: /Users/Shared/telegram-ios/out/Pgram.ipa
