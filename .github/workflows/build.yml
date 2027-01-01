@@ -66,6 +66,8 @@ jobs:
           sed -e "s/__API_ID__/$API_ID/" -e "s/__API_HASH__/$API_HASH/" build-system/pgram-configuration.template.json > build-system/pgram-configuration.json
           BUILD_NUMBER=$(( $(git rev-list --count HEAD) + $(cat build_number_offset) ))
           echo "BUILD_NUMBER=$BUILD_NUMBER" >> $GITHUB_ENV
+          xcrun -f metal >/dev/null 2>&1 && xcrun metal --version >/dev/null 2>&1 || sudo xcodebuild -downloadComponent MetalToolchain
+          xcrun metal --version
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           set +e
           python3 -u build-system/Make/Make.py \
