@@ -61,7 +61,12 @@ extension UpdateInterpreter {
             if previousState.pts >= pts {
                 Logger.shared.log("State", "channel \(peerId) (\((updatedState.peers[peerId] as? TelegramChannel)?.title ?? "nil")) skip old delete update")
             } else if previousState.pts + ptsCount == pts {
-                updatedState.deleteMessages(messages.map({ MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: $0) }))
+                let pgramIds = messages.map({ MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: $0) })
+                if PgramDeletedMessages.isEnabled {
+                    PgramDeletedMessages.mark(pgramIds)
+                } else {
+                    updatedState.deleteMessages(pgramIds)
+                }
                 updatedState.updateChannelState(peerId, pts: pts)
             } else {
                 if channelRecovery.markGap(peerId) {

@@ -9,7 +9,7 @@ public final class ChatPresentationThemeData: Equatable {
     public let wallpaper: TelegramWallpaper
     
     public init(theme: PresentationTheme, wallpaper: TelegramWallpaper) {
-        self.theme = theme
+        self.theme = PgramGlass.apply(theme)
         self.wallpaper = wallpaper
     }
     
@@ -70,6 +70,9 @@ public final class ChatPresentationData {
     }
 
     public static func messageTextFonts(serif: Bool, baseFontSize: CGFloat) -> ChatMessageTextFonts? {
+        if let pgramFonts = PgramFonts.messageFonts(baseFontSize: baseFontSize) {
+            return pgramFonts
+        }
         if !serif {
             return nil
         }

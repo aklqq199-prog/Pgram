@@ -17,7 +17,11 @@ extension UpdateInterpreter {
     }
     
     mutating func applyDeleteMessages(_ updateDeleteMessagesData: Api.Update.Cons_updateDeleteMessages) {
-        updatedState.deleteMessagesWithGlobalIds(updateDeleteMessagesData.messages)
+        if PgramDeletedMessages.isEnabled {
+            PgramDeletedMessages.markGlobal(updateDeleteMessagesData.messages)
+        } else {
+            updatedState.deleteMessagesWithGlobalIds(updateDeleteMessagesData.messages)
+        }
     }
     
     mutating func applyPinnedMessages(_ updatePinnedMessagesData: Api.Update.Cons_updatePinnedMessages) {

@@ -502,7 +502,12 @@ func applyChannelDifference(accountPeerId: PeerId, postbox: Postbox, network: Ne
             switch update {
             case let .updateDeleteChannelMessages(updateDeleteChannelMessagesData):
                 let peerId = peer.id
-                updatedState.deleteMessages(updateDeleteChannelMessagesData.messages.map({ MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: $0) }))
+                let pgramIds = updateDeleteChannelMessagesData.messages.map({ MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: $0) })
+                if PgramDeletedMessages.isEnabled {
+                    PgramDeletedMessages.mark(pgramIds)
+                } else {
+                    updatedState.deleteMessages(pgramIds)
+                }
             case let .updateEditChannelMessage(updateEditChannelMessageData):
                 let apiMessage = updateEditChannelMessageData.message
                 var peerIsForum = peer.isForum

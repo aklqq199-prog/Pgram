@@ -164,6 +164,9 @@ public func stringForMessageTimestampStatus(
     }
     
     var dateText = stringForMessageTimestamp(timestamp: timestamp, dateTimeFormat: dateTimeFormat)
+    if PgramDeletedMessages.isDeleted(message.id) {
+        dateText = "محذوفة " + dateText
+    }
     if timestamp == scheduleWhenOnlineTimestamp {
         dateText = "         "
     }

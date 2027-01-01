@@ -215,6 +215,7 @@ enum SettingsRowBuilder {
                     cardRows.append(disclosure("dataAndStorage", icon: PresentationResourcesSettings.dataAndStorage, title: strings.Settings_ChatSettings, destination: .dataAndStorage))
                 case .appearance:
                     cardRows.append(disclosure("appearance", icon: PresentationResourcesSettings.appearance, title: strings.Settings_Appearance, destination: .appearance))
+                    cardRows.append(disclosure("pgram", icon: PresentationResourcesSettings.appearance, title: "ميزات Pgram", destination: .pgram))
                 case let .powerSaving(isOn):
                     cardRows.append(disclosure("powerSaving", icon: PresentationResourcesSettings.powerSaving, title: strings.Settings_PowerSaving, value: .text(isOn ? strings.Settings_PowerSavingOn : strings.Settings_PowerSavingOff), destination: .powerSaving))
                 case .language:
