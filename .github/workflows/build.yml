@@ -33,6 +33,8 @@ jobs:
           python3 - "$ACTUAL" <<'PY'
           import json,sys
           v=json.load(open("versions.json")); v["xcode"]=sys.argv[1]; v["deploy_xcode"]=sys.argv[1]
+          import platform
+          if platform.machine()=="x86_64": v["bazel"]="9.2.0:14c9bcb01303b38192e0e2895051c1bcf19bf89d7e416f5aeeeb48b6b624cfbf"
           json.dump(v,open("versions.json","w"),indent=4)
           PY
           df -h /
