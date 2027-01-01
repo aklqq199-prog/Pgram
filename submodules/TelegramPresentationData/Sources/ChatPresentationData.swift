@@ -9,7 +9,7 @@ public final class ChatPresentationThemeData: Equatable {
     public let wallpaper: TelegramWallpaper
     
     public init(theme: PresentationTheme, wallpaper: TelegramWallpaper) {
-        self.theme = theme
+        self.theme = PgramGlass.apply(theme)
         self.wallpaper = wallpaper
     }
     
@@ -54,7 +54,7 @@ public final class ChatPresentationData {
         self.isPreview = isPreview
         
         let baseFontSize = fontSize.baseDisplaySize
-        self.messageFont = Font.regular(baseFontSize)
+        self.messageFont = PgramFonts.messageFont(baseFontSize: baseFontSize) ?? Font.regular(baseFontSize)
         self.messageEmojiFont = Font.regular(53.0)
         self.messageBoldFont = Font.bold(baseFontSize)
         self.messageItalicFont = Font.italic(baseFontSize)
