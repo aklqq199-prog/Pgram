@@ -80,10 +80,10 @@ jobs:
             --buildNumber="$BUILD_NUMBER" > /tmp/build.log 2>&1
           RC=$?
           set -e
-          grep -Ei "error:" /tmp/build.log | head -100 || true
+          grep -Ei "error:" /tmp/build.log | grep -v "HOME must be set" | head -100 || true
           if [ $RC -ne 0 ]; then tail -150 /tmp/build.log; exit 1; fi
           mkdir -p out
-          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do cp "$f" out/Pgram.ipa; done
+          IPA=$(ls bazel-bin/Telegram/Telegram.ipa bazel-out/*/bin/Telegram/Telegram.ipa 2>/dev/null | head -1); echo "IPA=$IPA"; cp -L "$IPA" out/Pgram.ipa
           ls -la out
 
       - name: Save bazel cache
@@ -100,6 +100,12 @@ jobs:
           name: build-log
           path: /tmp/build.log
           if-no-files-found: ignore
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pgram-ipa
+          path: /Users/Shared/telegram-ios/out/Pgram.ipa
 
       - name: Release
         uses: softprops/action-gh-release@v2
